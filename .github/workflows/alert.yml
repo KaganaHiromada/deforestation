@@ -3,7 +3,7 @@ name: Monthly Deforestation Alert GEE
 on:
   schedule:
     # Jalan otomatis setiap tanggal 5 pukul 02:20 UTC (09:20 WIB)
-    #- cron: '20 2 5 * *'
+    - cron: '20 2 5 * *'
   workflow_dispatch: # Agar bisa dijalankan manual kapan saja
 
 permissions:
