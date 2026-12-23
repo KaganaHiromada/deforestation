@@ -1,1 +1,38 @@
+name: Monthly Deforestation Alert GEE
+
+on:
+  schedule:
+    # Jalan otomatis setiap tanggal 5 pukul 02:20 UTC (09:20 WIB)
+    #- cron: '20 2 5 * *'
+  workflow_dispatch: # Agar bisa dijalankan manual kapan saja
+
+permissions:
+  contents: write # Wajib agar GitHub Actions bisa menyimpan file .fgb ke repo
+
+jobs:
+  update-alerts:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+
+      - name: Run GEE Deforestation Detection
+        env:
+          GEE_SERVICE_ACCOUNT_JSON: ${{ secrets.GEE_SERVICE_ACCOUNT_JSON }}
+        run: python process_alerts.py
+
+      - name: Commit & Push Updated Alerts
+        run: |
+          git config --local user.email "github-actions[bot]@https://github.com"
+          git config --local user.name "github-actions[bot]"
+          git add data/*.fgb
+          git diff --quiet && git diff --staged --quiet || (git commit -m "Update monthly deforestation alerts" && git push)
 
