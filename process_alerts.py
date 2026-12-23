@@ -5,6 +5,7 @@ import pandas as pd
 import geopandas as gpd
 from datetime import datetime, timedelta
 from dateutil.relativedelta import relativedelta
+import shapely
 
 # 1. Autentikasi GEE Service Account
 service_account_info = json.loads(os.environ['GEE_SERVICE_ACCOUNT_JSON'])
@@ -14,9 +15,21 @@ credentials = ee.ServiceAccountCredentials(
 )
 ee.Initialize(credentials)
 
-# 2. Load AOI dari file lokal di repositori (atau ganti dengan ee.FeatureCollection Asset)
+
+# 2. Load & bersihkan AOI dari file lokal di repositori
 aoi_gdf = gpd.read_file('data/aoi.geojson').to_crs('EPSG:4326')
-aoi_ee = ee.Geometry(aoi_gdf.geometry.unary_union.__geo_interface__)
+
+# Hapus baris jika ada geometri yang kosong/null
+aoi_gdf = aoi_gdf[aoi_gdf.geometry.notnull() & ~aoi_gdf.geometry.is_empty].copy()
+
+# Perbaiki geometri tidak valid (self-intersection) & paksa jadi 2D (hapus koordinat Z)
+aoi_gdf['geometry'] = aoi_gdf.geometry.make_valid()
+aoi_gdf['geometry'] = shapely.force_2d(aoi_gdf.geometry)
+
+# Gabungkan semua poligon menjadi satu objek geometri GEE
+unified_geom = aoi_gdf.geometry.union_all()
+aoi_ee = ee.Geometry(unified_geom.__geo_interface__)
+
 
 # 3. Tentukan Bulan Target (Otomatis memproses bulan lalu agar data 1 bulan penuh tersedia)
 today = datetime.utcnow()
